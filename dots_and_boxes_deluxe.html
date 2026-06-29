@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Dots and Boxes Deluxe</title>
+<style>
+body{font-family:Arial;background:#eef;text-align:center}#game{display:none}canvas{background:#fff;border:2px solid #333}button,input,select{font-size:16px;margin:6px}.panel{margin:10px}
+</style></head><body>
+<div id=menu><h1>Dots and Boxes Deluxe</h1>
+<div class=panel>플레이어1 <input id=p1 value="플레이어1"> 플레이어2 <input id=p2 value="플레이어2"></div>
+<div class=panel>크기 <select id=sz><option>6</option><option>7</option><option selected>8</option><option>9</option></select></div>
+<button onclick=start()>게임 시작</button></div>
+<div id=game><div id=info></div><canvas id=cv width=720 height=720></canvas><br>
+<button onclick=undo()>↩ 실행취소</button><button onclick=menuBack()>메뉴</button></div>
+<script>
+let SIZE,BOX,M=40,D=5,h,v,b,p,s1,s2,n1,n2,ctx,cv,hist=[],hover=null;
+function beep(f){let a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.value=.05;o.start();o.stop(a.currentTime+.08);}
+function start(){SIZE=+sz.value;BOX=Math.floor(620/(SIZE-1));n1=p1.value||'P1';n2=p2.value||'P2';menu.style.display='none';game.style.display='block';cv=document.getElementById('cv');ctx=cv.getContext('2d');reset();}
+function menuBack(){game.style.display='none';menu.style.display='block'}
+function reset(){h=[...Array(SIZE)].map(()=>Array(SIZE-1).fill(0));v=[...Array(SIZE-1)].map(()=>Array(SIZE).fill(0));b=[...Array(SIZE-1)].map(()=>Array(SIZE-1).fill(0));p=1;s1=s2=0;hist=[];draw();}
+function draw(){ctx.clearRect(0,0,720,720);for(let r=0;r<SIZE-1;r++)for(let c=0;c<SIZE-1;c++)if(b[r][c]){ctx.fillStyle=b[r][c]==1?'rgba(255,0,0,.3)':'rgba(0,80,255,.3)';ctx.fillRect(M+c*BOX+4,M+r*BOX+4,BOX-8,BOX-8);}
+ctx.lineWidth=5;for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE-1;c++)if(h[r][c]){ctx.strokeStyle=h[r][c]==1?'red':'blue';ctx.beginPath();ctx.moveTo(M+c*BOX,M+r*BOX);ctx.lineTo(M+(c+1)*BOX,M+r*BOX);ctx.stroke();}
+for(let r=0;r<SIZE-1;r++)for(let c=0;c<SIZE;c++)if(v[r][c]){ctx.strokeStyle=v[r][c]==1?'red':'blue';ctx.beginPath();ctx.moveTo(M+c*BOX,M+r*BOX);ctx.lineTo(M+c*BOX,M+(r+1)*BOX);ctx.stroke();}
+if(hover){ctx.globalAlpha=.4;ctx.strokeStyle=p==1?'red':'blue';ctx.beginPath();if(hover.t=='h'){ctx.moveTo(M+hover.c*BOX,M+hover.r*BOX);ctx.lineTo(M+(hover.c+1)*BOX,M+hover.r*BOX);}else{ctx.moveTo(M+hover.c*BOX,M+hover.r*BOX);ctx.lineTo(M+hover.c*BOX,M+(hover.r+1)*BOX);}ctx.stroke();ctx.globalAlpha=1;}
+ctx.fillStyle='#000';for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){ctx.beginPath();ctx.arc(M+c*BOX,M+r*BOX,D,0,6.28);ctx.fill();}
+info.innerHTML=`🔴 ${n1}:${s1} | 🔵 ${n2}:${s2}<br>현재 턴: ${p==1?n1:n2}`;}
+function detect(x,y){let best=null,d=15;for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE-1;c++){let dd=Math.hypot(M+c*BOX+BOX/2-x,M+r*BOX-y);if(dd<d){d=dd;best={t:'h',r,c};}}for(let r=0;r<SIZE-1;r++)for(let c=0;c<SIZE;c++){let dd=Math.hypot(M+c*BOX-x,M+r*BOX+BOX/2-y);if(dd<d){d=dd;best={t:'v',r,c};}}return best;}
+cv?.addEventListener;
+document.addEventListener('mousemove',e=>{if(e.target!=cv)return;hover=detect(e.offsetX,e.offsetY);draw();});
+document.addEventListener('click',e=>{if(e.target!=cv)return;let m=detect(e.offsetX,e.offsetY);if(!m)return;if(m.t=='h'){if(h[m.r][m.c])return;h[m.r][m.c]=p;}else{if(v[m.r][m.c])return;v[m.r][m.c]=p;}hist.push(JSON.stringify({h,v,b,p,s1,s2}));beep(600);let got=false;for(let r=0;r<SIZE-1;r++)for(let c=0;c<SIZE-1;c++)if(!b[r][c]&&h[r][c]&&h[r+1][c]&&v[r][c]&&v[r][c+1]){b[r][c]=p;p==1?s1++:s2++;got=true;}if(!got)p=p==1?2:1;draw();if(s1+s2==(SIZE-1)*(SIZE-1)){beep(900);setTimeout(()=>{if(confirm((s1>s2?n1:s2>s1?n2:'무승부')+'! 다시 하시겠습니까?'))reset();},50);}});
+function undo(){if(hist.length<2)return;hist.pop();let st=JSON.parse(hist.pop());h=st.h;v=st.v;b=st.b;p=st.p;s1=st.s1;s2=st.s2;draw();}
+</script></body></html>
